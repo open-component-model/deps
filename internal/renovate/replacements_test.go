@@ -10,20 +10,8 @@ import (
 
 func TestLoadReplacements(t *testing.T) {
 	nuget, _, _ := strings.Cut(config.ReplacementsSkipped[0], "[") // the nuget preset deps cannot apply
-	const allOff = `  - # replacements:clang-format-to-maintenance-fork (not in replacements:all)
-    managers: [npm]
-    names: [clang-format]
-    updateTypes: [replacement]
-    ignore: true
-  - # replacements:corentinmusard-otel-cicd-action-to-dash0hq (not in replacements:all)
-    managers: [github-actions]
-    names: [corentinmusard/otel-cicd-action]
-    updateTypes: [replacement]
-    ignore: true`
 	allNotes := "info replacements:all: deps' built-in replacements cover it (builtins.replacements: true)" +
-		"|info replacements:all: deps cannot apply " + config.ReplacementsSkipped[0] +
-		"|info replacements:all: replacements:all does not extend clang-format-to-maintenance-fork from deps' built-in list; switched off by a rule" +
-		"|info replacements:all: replacements:all does not extend corentinmusard-otel-cicd-action-to-dash0hq from deps' built-in list; switched off by a rule"
+		"|info replacements:all: deps cannot apply " + config.ReplacementsSkipped[0]
 	tests := []struct {
 		name, src string
 		on        bool
@@ -40,31 +28,28 @@ func TestLoadReplacements(t *testing.T) {
 			name:  "replacements:all keeps the built-in list",
 			src:   `{extends: ['replacements:all']}`,
 			on:    true,
-			rules: allOff + defaultExclusions,
+			rules: strings.TrimPrefix(defaultExclusions, "\n"),
 			notes: allNotes,
 		},
 		{
-			name:   "config:recommended extends replacements:all",
-			src:    `{extends: ['config:recommended']}`,
-			on:     true,
-			rules:  allOff,
+			name: "config:recommended extends replacements:all",
+			src:  `{extends: ['config:recommended']}`,
+			on:   true,
+			rules: `  - # :semanticPrefixFixDepsChoreOthers packageRules[0]
+    names: ['**']
+    commitType: chore`,
 			prefix: true,
 			notes:  allNotes,
 		},
 		{
-			name: "a preset outside replacements:all with replacements:all is covered",
-			src:  `{extends: ['replacements:all', 'replacements:clang-format-to-maintenance-fork', 'replacements:k8s-registry-move']}`,
-			on:   true,
-			rules: `  - # replacements:corentinmusard-otel-cicd-action-to-dash0hq (not in replacements:all)
-    managers: [github-actions]
-    names: [corentinmusard/otel-cicd-action]
-    updateTypes: [replacement]
-    ignore: true` + defaultExclusions,
+			name:  "single presets next to replacements:all are covered",
+			src:   `{extends: ['replacements:all', 'replacements:clang-format-to-maintenance-fork', 'replacements:k8s-registry-move']}`,
+			on:    true,
+			rules: strings.TrimPrefix(defaultExclusions, "\n"),
 			notes: "info replacements:all: deps' built-in replacements cover it (builtins.replacements: true)" +
 				"|info replacements:all: deps cannot apply " + config.ReplacementsSkipped[0] +
 				"|info replacements:clang-format-to-maintenance-fork: deps' built-in replacements cover it (builtins.replacements: true)" +
-				"|info replacements:k8s-registry-move: deps' built-in replacements cover it (builtins.replacements: true)" +
-				"|info replacements:all: replacements:all does not extend corentinmusard-otel-cicd-action-to-dash0hq from deps' built-in list; switched off by a rule",
+				"|info replacements:k8s-registry-move: deps' built-in replacements cover it (builtins.replacements: true)",
 		},
 		{
 			name: "single presets become rules",

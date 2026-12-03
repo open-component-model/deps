@@ -49,7 +49,7 @@ How the pieces map:
 | `hostRules` for registry.npmjs.org | built-in retries |
 | `lockFileMaintenance: {enabled: false}` | the deps default (`lockFileMaintenance.enabled: false`) |
 | `git-submodules: {enabled: true}` | `rules: [{managers: [git-submodules], ignore: false}]` (disabled by default, as in Renovate); OCM has no `.gitmodules` |
-| `extends: security:openssf-scorecard` | not supported |
+| `extends: security:openssf-scorecard` | `prScorecard: true` (the *Scorecard* column of the PR body table) |
 
 Two details carry over unchanged:
 
@@ -170,7 +170,7 @@ Renovate had no open PRs at that time. Its dashboard (#331, updated 2026-11-04 1
 Each item comes from the comparison above or from [renovate-parity.md](renovate-parity.md):
 
 1. **Fallback versus waiting.** deps proposes the newest release that is old enough (node 26.11.1, go-winio v0.6.3); Renovate waits for the newest (26.13.0, v0.6.4). This is a design difference, documented under P10, not a bug. It is listed because it changes which PRs OCM sees.
-3. **Mend badges and the OpenSSF scorecard.** PR bodies show the release age as text, with no adoption, passing or confidence badges (L5) and no scorecard badge (`security:openssf-scorecard`, L6).
+3. **Mend badges.** PR bodies show the release age as text and the OpenSSF Scorecard badge (`prScorecard: true`, translated from `security:openssf-scorecard`), but no Mend adoption, passing or confidence badges (L5): those need Mend's service.
 4. **Renovate dashboard extras:** the repository problems list (e.g. hidden Unicode warnings) has no deps equivalent. The "Abandoned Dependencies" section maps to [`abandonmentThreshold`](reference/configuration.md#abandonmentthreshold), and deprecated packages are listed under "Deprecated dependencies".
 5. **Cutover steps not done:**
     - a real (non-dry) trial run in OCM;

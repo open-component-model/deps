@@ -37,6 +37,10 @@ jobs:
           path: /tmp/deps-tools/golangci-lint-${{ steps.lint.outputs.version }}
           key: golangci-lint-${{ steps.lint.outputs.version }}-${{ runner.os }}-${{ runner.arch }}
       - run: task check
+      # The vendored Renovate data (internal/config/renovate-replacements.json) must match the
+      # release .env pins, and its generated list must be current. Needs the network, so it runs
+      # after the offline checks.
+      - run: task replacements:check
   test:
     runs-on: ${{ vars.DEFAULT_RUNNER || 'ubuntu-24.04' }}
     steps:

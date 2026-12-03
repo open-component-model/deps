@@ -34,6 +34,7 @@ git:
 prConcurrentLimit: 0 # prConcurrentLimit: 0 (unlimited, also the deps default)
 prHourlyLimit: 0 # prHourlyLimit: 0 (unlimited, also the deps default)
 pin: digest # docker:pinDigests + helpers:pinGitHubActionDigests
+prScorecard: true # security:openssf-scorecard: the Scorecard column of the PR body table
 builtins:
   monorepos: true # group:kubernetesMonorepo, group:goOpenapi (and the rest of group:monorepos)
   security: true # config:recommended vulnerability alerts (deps queries OSV)

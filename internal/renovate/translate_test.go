@@ -111,6 +111,23 @@ rules:` + defaultExclusions + "\n"
 	}
 }
 
+// security:openssf-scorecard becomes prScorecard: true; without it the key stays out.
+func TestLoadScorecard(t *testing.T) {
+	res, err := load(t, `{extends: ['security:openssf-scorecard']}`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(res.YAML), "\nprScorecard: true\n") {
+		t.Errorf("YAML lacks prScorecard:\n%s", res.YAML)
+	}
+	if !slices.Contains(noteLines(res), "info security:openssf-scorecard: deps' OpenSSF Scorecard column (prScorecard: true)") {
+		t.Errorf("notes: %v", noteLines(res))
+	}
+	if res, err := load(t, `{}`); err != nil || strings.Contains(string(res.YAML), "prScorecard") {
+		t.Errorf("prScorecard without the preset: %v, %s", err, res.YAML)
+	}
+}
+
 func TestLoadRules(t *testing.T) {
 	tests := []struct {
 		name, src, rules string

@@ -51,9 +51,10 @@ tasks:
       - task: ci
 
   ci:
-    desc: Everything CI runs (check, then race tests with the coverage gate)
+    desc: Everything CI runs (check, the vendored Renovate data, then race tests with the coverage gate)
     cmds:
       - task: check
+      - task: replacements:check
       - task: cover
 
   check:
@@ -70,10 +71,30 @@ tasks:
       - go run ./cmd/deps docs --out docs/reference --schema deps.schema.json --action action.yml
 
   replacements:update:
-    desc: Refresh internal/config/renovate-replacements.json from Renovate's main branch and regenerate the built-in replacements
+    desc: Refresh internal/config/renovate-replacements.json from Renovate {{.RENOVATE_VERSION}} and regenerate the built-in replacements
     cmds:
-      - curl -fsSL https://raw.githubusercontent.com/renovatebot/renovate/main/lib/data/replacements.json -o internal/config/renovate-replacements.json
+      - curl -fsSL https://raw.githubusercontent.com/renovatebot/renovate/{{.RENOVATE_VERSION}}/lib/data/replacements.json -o internal/config/renovate-replacements.json
       - go generate ./internal/config
+
+  replacements:check:
+    desc: Fail if internal/config/renovate-replacements.json differs from Renovate {{.RENOVATE_VERSION}} or the generated list is stale
+    cmds:
+      - |
+        set -eu
+        tmp=$(mktemp -d)
+        trap 'rm -rf "$tmp"' EXIT
+        curl -fsSL https://raw.githubusercontent.com/renovatebot/renovate/{{.RENOVATE_VERSION}}/lib/data/replacements.json -o "$tmp/replacements.json"
+        if ! diff -u internal/config/renovate-replacements.json "$tmp/replacements.json"; then
+          echo "vendored replacements differ from Renovate {{.RENOVATE_VERSION}}; run 'task replacements:update' and commit the result" >&2
+          exit 1
+        fi
+        cp internal/config/replacements_gen.go "$tmp/replacements_gen.go"
+        go generate ./internal/config
+        if ! diff -u "$tmp/replacements_gen.go" internal/config/replacements_gen.go; then
+          cp "$tmp/replacements_gen.go" internal/config/replacements_gen.go
+          echo "generated replacements are stale; run 'task replacements:update' and commit the result" >&2
+          exit 1
+        fi
 
   docs:check:
     desc: Fail if docs/reference or deps.schema.json differ from what `task docs` generates

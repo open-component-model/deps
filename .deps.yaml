@@ -8,6 +8,8 @@ dashboard:
 pin: digest
 # The branch namespace the org ruleset "deps Branches" allows the bot app to push to.
 branchPrefix: deps/
+# The OpenSSF Scorecard badge of each dependency's source repository in the PR body table.
+prScorecard: true
 # The deps release pinned in the examples of the README and the docs. They share the name of the
 # action pin in .github/workflows/deps.yml, Formula/deps.rb and flake.nix, so a deps release is
 # one PR across all of them.
@@ -65,3 +67,11 @@ custom:
     name: anchore/syft
     checksum:
       asset: 'syft_{{version}}_linux_arm64.tar.gz'
+  # Renovate itself: the release internal/config/renovate-replacements.json is vendored from.
+  # Its PR is the signal to re-read Renovate's changes (new replacement presets, option and
+  # preset changes the compatibility mode translates); `task replacements:update` refreshes the
+  # data, and CI's `task replacements:check` fails until it is committed.
+  - files: [.env]
+    match: 'RENOVATE_VERSION=(?P<version>\S+)'
+    datasource: github-releases
+    name: renovatebot/renovate

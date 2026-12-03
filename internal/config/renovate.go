@@ -214,8 +214,10 @@ var RenovateOptions = []RenovateOption{
 	{Keys: []string{"dependencyDashboardLabels"}, To: "dashboard.labels", Copy: true},
 	{Keys: []string{"dependencyDashboardApproval"}, Renovate: "`dependencyDashboardApproval` (top level or in `packageRules`)", To: "dashboardApproval", Copy: true,
 		Doc: ": `true` at the top level or in `rules` (needs `dashboard.enabled: true`): no PR until the *Pending approval* checkbox is ticked; security updates need no approval, as with Renovate's `vulnerabilityAlerts` default"},
-	{Renovate: "Mend badges, `security:openssf-scorecard`",
-		Doc: "not supported (release age as text in PR bodies)"},
+	{Renovate: "`security:openssf-scorecard`", To: "prScorecard",
+		Doc: ": the update table of PR bodies gets an OpenSSF Scorecard column with the badge of every dependency whose source repository is on github.com, linking to its report"},
+	{Renovate: "Mend badges (adoption, passing, merge confidence)",
+		Doc: "not supported: they need Mend's service (PR bodies carry the release age as text)"},
 	{Renovate: "repository cache",
 		Doc: "not applicable (no persistent cache)"},
 }

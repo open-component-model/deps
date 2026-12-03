@@ -5,7 +5,6 @@ import (
 	"strings"
 
 	"github.com/open-component-model/deps/internal/config"
-	"github.com/open-component-model/deps/internal/dep"
 )
 
 // replacementPresets are the replacements:* presets of the resolved chain.
@@ -32,8 +31,8 @@ func (p *replacementPresets) add(entry, name string) {
 //
 // deps' built-in list (config.Replacements) is Renovate's lib/data/replacements.json as far
 // as deps can write it, behind one switch. Renovate only replaces through presets and rules:
-//   - replacements:all (in config:recommended): builtins.replacements: true, plus rules switching
-//     off built-in entries of presets replacements:all does not extend;
+//   - replacements:all (in config:recommended): builtins.replacements: true, as it extends every
+//     preset of Renovate's replacements file, so the whole built-in list applies;
 //   - only single presets: builtins.replacements: false, plus rules with replacementName for the
 //     built-in entries of those presets;
 //   - no replacements preset: builtins.replacements: false.
@@ -52,10 +51,14 @@ func (t *translator) replacements(p replacementPresets) bool {
 	}
 	if p.all != "" {
 		t.n.info(p.all, "deps' built-in replacements cover it (builtins.replacements: true)")
-		for _, name := range config.ReplacementsAll {
-			if s := skipped(name); len(s) > 0 {
-				t.n.info(p.all, "deps cannot apply %s", strings.Join(s, "; "))
+		var seen []string
+		for _, s := range config.ReplacementsSkipped {
+			name, _, _ := strings.Cut(s, "[")
+			if slices.Contains(seen, name) {
+				continue
 			}
+			seen = append(seen, name)
+			t.n.info(p.all, "deps cannot apply %s", strings.Join(skipped(name), "; "))
 		}
 	}
 	for i, name := range p.names {
@@ -68,31 +71,18 @@ func (t *translator) replacements(p replacementPresets) bool {
 			if len(s) > 0 {
 				t.n.warn(e, "deps cannot apply %s", strings.Join(s, "; "))
 			}
-			t.replacementRules(e, name, false)
+			t.replacementRules(e, name)
 		case len(s) > 0:
 			t.n.warn(e, "deps cannot apply %s; skipped", strings.Join(s, "; "))
 		default:
 			t.n.warn(e, "not in deps' built-in replacements; skipped")
 		}
 	}
-	if p.all == "" {
-		return false
-	}
-	done := map[string]bool{}
-	for _, r := range config.Replacements {
-		if done[r.Name] || slices.Contains(config.ReplacementsAll, r.Name) || slices.Contains(p.names, r.Name) {
-			continue
-		}
-		done[r.Name] = true
-		t.n.info(p.all, "replacements:all does not extend %s from deps' built-in list; switched off by a rule", r.Name)
-		t.replacementRules("replacements:"+r.Name+" (not in replacements:all)", r.Name, true)
-	}
-	return true
+	return p.all != ""
 }
 
-// replacementRules adds one rule for the managers of each built-in entry of preset name: with
-// off, it switches the replacement off, else it applies it.
-func (t *translator) replacementRules(origin, name string, off bool) {
+// replacementRules adds one rule applying each built-in entry of preset name, for its managers.
+func (t *translator) replacementRules(origin, name string) {
 	for _, r := range config.Replacements {
 		if r.Name != name {
 			continue
@@ -105,17 +95,12 @@ func (t *translator) replacementRules(origin, name string, off bool) {
 		if r.CurrentVersion != "" {
 			b.set("currentVersion", r.CurrentVersion)
 		}
-		if off {
-			b.set("updateTypes", []string{string(dep.Replacement)})
-			b.set("ignore", true)
-		} else {
-			b.set("replacementName", r.To)
-			if r.Version != "" {
-				b.set("replacementVersion", r.Version)
-			}
-			if r.Prefix != "" {
-				b.set("replacementPrefix", r.Prefix)
-			}
+		b.set("replacementName", r.To)
+		if r.Version != "" {
+			b.set("replacementVersion", r.Version)
+		}
+		if r.Prefix != "" {
+			b.set("replacementPrefix", r.Prefix)
 		}
 		t.addRule(origin, b)
 	}

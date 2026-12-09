@@ -54,7 +54,9 @@ inputs:
   args:
     description: >-
       Command and further flags for deps, e.g. `plan` or `run --base main`. Every flag can also be
-      set as `DEPS_<FLAG>` in the job env; flags given here win over the inputs above.
+      set as `DEPS_<FLAG>` in the job env; flags given here win over the inputs above. The value is
+      split into words, with quotes grouping a word (`explain 'my dep'`), and is not evaluated by a
+      shell: variables, command substitutions and globs are passed to deps as written.
     default: "run"
   version:
     description: >-
@@ -297,6 +299,10 @@ runs:
         DEPS_MAX_NEW_PRS: ${{ inputs.max-new-prs || env.DEPS_MAX_NEW_PRS }}
         # one file per action step (github.action is unique per step) in the job's temp dir
         DEPS_REPORT: ${{ runner.temp }}/deps-report-${{ github.action }}.json
+        INPUT_ARGS: ${{ inputs.args }}
       run: |
         echo "report=$DEPS_REPORT" >> "$GITHUB_OUTPUT"
-        "$BIN" ${{ inputs.args }}
+        # xargs splits args into words (quotes group them) without evaluating them; the first
+        # call only parses, so an unbalanced quote fails the step before deps runs
+        xargs true <<<"$INPUT_ARGS"
+        xargs "$BIN" <<<"$INPUT_ARGS"

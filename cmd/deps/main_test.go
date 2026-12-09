@@ -280,7 +280,7 @@ func TestPlan(t *testing.T) {
 		"update  .github/workflows/ci.yml:7  actions/checkout  v6.0.0@1af3b93 -> v7.0.1@3d3c42e  (major)\n",
 		"update  go.mod:5  example.com/a  v1.0.0 -> v1.1.0  (minor)\n",
 		"skip    .github/workflows/ci.yml:8  ./local  local action\n",
-		"note    go.sum changes are computed by apply/run\n",
+		"note    go mod tidy changes (go.sum, other go.mod requires, skips) are computed by apply/run\n",
 		"3 updates in 2 files, 2 skipped, 0 errors\n",
 	} {
 		if !strings.Contains(stderr, want) {

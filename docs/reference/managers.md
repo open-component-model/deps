@@ -345,7 +345,8 @@ A require can be [replaced](configuration.md#rulesreplacementname) by another mo
 - A `go.work` change (its `go`/`toolchain` directive) runs no go command.
 - At most 4 post-processors (tidy and npm installs together) run concurrently.
 - A failure drops that module's change: `go mod tidy in <dir>: <last 20 lines of stderr>`, `go mod vendor in <dir>: …` or `go work vendor in <dir>: …` (except a module path change, below). In a vendoring workspace this drops the changes of all its modules in the group.
-- `plan` does not run tidy, and prints `note    go.sum changes are computed by apply/run`.
+- A tidy that moves a require of the patched `go.mod` (direct or indirect) from a release onto a pseudo-version (an untagged commit) skips the update with `moves <module> from <version> to pseudo-version <pseudo-version>` (one per such require, sorted by module path, joined with `; `), like a module path change: `run` reports its PR group as `skipped: update cannot be applied`, `apply` leaves the update out and applies the others. Example: a digest update of `golang.org/x/exp` whose new commit requires an untagged commit of `golang.org/x/tools` moves the `golang.org/x/tools v0.53.0` require to `v0.53.1-0.20261126161324-9b1bd87ef490`, which a library would pass on to every consumer. Requires that were pseudo-versions already, requires tidy adds or drops, and `replace` directives do not count, nor does a move that tidy of the unpatched `go.mod` makes as well (an untidy `go.mod` whose build list already has the pseudo-version; this second tidy only runs when the first moved a require). `gomod.keepReleases: false` turns the check off; lock file maintenance is not checked.
+- `plan` does not run tidy, and prints `note    go mod tidy changes (go.sum, other go.mod requires, skips) are computed by apply/run`.
 
 **Lock file maintenance (`run`).**
 

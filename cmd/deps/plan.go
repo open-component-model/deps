@@ -236,7 +236,7 @@ func planSession(ctx context.Context, cmd *cli.Command, o *rootOpts, s *session,
 		fmt.Fprintf(stderr, "note    diff of %s left out on a terminal (--diff prints it)\n", plural(len(changes), "changed file", "changed files"))
 	}
 	if !write && hasManager(res, gomod.Name) {
-		fmt.Fprintln(stderr, "note    go.sum changes are computed by apply/run")
+		fmt.Fprintln(stderr, "note    go mod tidy changes (go.sum, other go.mod requires, skips) are computed by apply/run")
 	}
 	if !write && cmds != nil {
 		fmt.Fprintln(stderr, "note    postUpgradeTasks run in apply/run")

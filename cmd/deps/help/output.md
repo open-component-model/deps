@@ -7,7 +7,7 @@ update  <lockfile>  lock file maintenance  (lockFileMaintenance, separate PR)   
 skip    <file>:<line>  <name>  <reason>                       (with --show-skipped)
 error   <message>
 warn    <file>:<line>: <name>: <err>                          (a lookup that failed on an exhausted rate limit)
-note    go.sum changes are computed by apply/run              (plan, when a gomod update exists)
+note    go mod tidy changes (go.sum, other go.mod requires, skips) are computed by apply/run   (plan, when a gomod update exists)
 note    package-lock.json changes are computed by apply/run   (plan, when an npm update exists)
 note    Cargo.lock changes are computed by apply/run          (plan, when a cargo update exists)
 note    uv.lock, poetry.lock, pdm.lock and Pipfile.lock changes are computed by apply/run   (plan, when a Python update exists)

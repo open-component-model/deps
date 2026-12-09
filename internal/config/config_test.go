@@ -808,7 +808,7 @@ func TestGitAuthorAndLimits(t *testing.T) {
 
 func TestRunWideKeys(t *testing.T) {
 	want := []string{"branchPrefix", "baseBranches", "useBaseBranchConfig", "rebaseWhen", "git", "prConcurrentLimit", "prHourlyLimit",
-		"updateNotScheduled", "prNotPendingHours", "rebaseLabel", "stopUpdatingLabel", "dashboard"}
+		"updateNotScheduled", "prNotPendingHours", "rebaseLabel", "stopUpdatingLabel", "prScorecard", "dashboard"}
 	if got := RunWideKeys(); !slices.Equal(got, want) {
 		t.Errorf("RunWideKeys() = %v, want %v", got, want)
 	}

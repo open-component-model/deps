@@ -99,7 +99,7 @@ func Load(ctx context.Context, dir, explicitPath string, f *Fetcher) (*Result, e
 	if enabled, ok := cfg["enabled"].(bool); ok && !enabled {
 		return nil, configErr("%s: enabled: false disables Renovate for this repository", p)
 	}
-	t := &translator{n: n, monorepos: r.monorepos, repl: r.replacements, cdKept: map[string]bool{}, own: raw, remote: r.remoteKeys}
+	t := &translator{n: n, monorepos: r.monorepos, scorecard: r.scorecard, repl: r.replacements, cdKept: map[string]bool{}, own: raw, remote: r.remoteKeys}
 	doc := t.translate(cfg)
 
 	shown := p
@@ -414,6 +414,7 @@ type translator struct {
 	n         *notes
 	sep       [3]bool // the top-level separateMajorMinor, separateMultipleMajor, separateMinorPatch
 	monorepos bool
+	scorecard bool // security:openssf-scorecard was extended (deps' prScorecard)
 	repl      replacementPresets
 	cds       omap            // translated customDatasources
 	cdsSrc    []byte          // cds as YAML, rendered on demand (cdsYAML); nil after a change
@@ -683,6 +684,9 @@ func (t *translator) translate(cfg map[string]any) omap {
 	t.n.builtin = false
 	emit("builtins.monorepos", t.monorepos)
 	emit("builtins.replacements", t.replacements(t.repl))
+	if t.scorecard {
+		emit("prScorecard", true)
+	}
 	automerge, _ := cfg["automerge"].(bool)
 	rebase := ""
 	if v, ok := get("rebaseWhen"); ok {

@@ -139,6 +139,7 @@ customDatasources:
 - [`prNotPendingHours`](#prnotpendinghours)
 - [`rebaseLabel`](#rebaselabel)
 - [`stopUpdatingLabel`](#stopupdatinglabel)
+- [`prScorecard`](#prscorecard)
 - [`dashboard`](#dashboard)
   - [`dashboard.enabled`](#dashboardenabled)
   - [`dashboard.title`](#dashboardtitle)
@@ -1157,6 +1158,13 @@ Label that makes deps leave an update PR alone: its branch is no longer pushed o
 - **Default:** `stop-updating`
 
 An open update PR with this label is left alone: deps does not build, push or rebase its branch, ignores its rebase checkbox, the [`rebaseLabel`](#rebaselabel) and the dashboard, and does not close it when its update is gone (it stays open until someone closes or merges it). The run reports it as `skipped: stop-updating label`, and the [dashboard](#dashboard) lists it under **Ignored or blocked**. Remove the label to hand the PR back to deps. It must differ from `rebaseLabel`.
+
+## `prScorecard`
+
+Add an OpenSSF Scorecard column to the update table of PR bodies: every dependency whose source repository is on github.com gets its scorecard badge, linking to the report on scorecard.dev. Dependencies with another or unknown source repository get an empty cell.
+
+- **Type:** boolean
+- **Default:** `false`
 
 ## `dashboard`
 

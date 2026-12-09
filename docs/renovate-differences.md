@@ -10,7 +10,7 @@ Each of these is reported when it occurs; the rest of the config still applies.
 |---|---|
 | `extends` from npm packages, URLs, relative files | skipped (warning) |
 | `replacements:<name>` presets deps' built-in list lacks (`spectre-cli-to-spectre-console-cli`, nuget; `material-ui-to-mui`, `messageFormat-to-scoped`, defined in Renovate's code), `replacementNameTemplate` other than `{{{replace '<prefix>' '<new prefix>' packageName}}}`, `replacementVersionTemplate` | skipped / the field is dropped (warning) |
-| built-in `workarounds:*` apart from `typesNodeVersioning` and `nodeDockerVersioning` (which deps applies: `@types/node` and `node` images get `node` versioning), `helpers:*` (except `pinGitHubActionDigests`), `security:openssf-scorecard`, `security:php2shell` | skipped (info) |
+| built-in `workarounds:*` apart from `typesNodeVersioning` and `nodeDockerVersioning` (which deps applies: `@types/node` and `node` images get `node` versioning), `helpers:*` (except `pinGitHubActionDigests`), `security:php2shell` | skipped (info) |
 | PR-body presets deps covers on its own: `helpers:*DigestChangelogs` (deps links the commit-to-commit diff of every digest update, images via their `org.opencontainers.image.revision` label), `helpers:goXPackages*` and `helpers:renovateChangelog` (deps shows those repositories' release notes), `mergeConfidence:*` (a Renovate service) | skipped silently |
 | `matchCurrentValue` globs (`1.*`), `matchJsonata` (except `isLockfileUpdate = true`, which deps covers: a lockfile-only update is committed as `chore`), `matchSourceUrls`, `matchRepositories`, `matchBaseBranches` with only globs, other unknown `match*`/`exclude*` keys | the rule is dropped |
 | glob entries of `matchBaseBranches` and `baseBranchPatterns` | the entry is dropped (warning) |
@@ -76,4 +76,5 @@ Each of these is reported when it occurs; the rest of the config still applies.
 | `:semanticPrefixFixDepsChoreOthers` | default commit types |
 | `docker:pinDigests`, `helpers:pinGitHubActionDigests` | `pin: digest` |
 | `:rebaseStalePrs` | `rebaseWhen: behind-base-branch` |
+| `security:openssf-scorecard` | `prScorecard: true`: a *Scorecard* column in the PR body table with the OpenSSF Scorecard badge of each dependency whose source repository is on github.com, linking to its report. Renovate's preset writes the badge under the older `securityscorecards.dev` host names, and only for deps whose `sourceUrl` it knows |
 | `config:recommended` / `config:best-practices` | the defaults above plus `builtins.security: true` and `separate: major` |

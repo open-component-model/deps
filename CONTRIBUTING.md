@@ -34,12 +34,17 @@ on demand by the Taskfile into `${TMPDIR:-/tmp}/deps-tools`.
 ```sh
 task check   # lint, gofmt, go mod tidy and the generated docs (docs:check)
 task cover   # race tests with the coverage gate (90%)
-task ci      # both, as CI runs them
+task ci      # both plus replacements:check, as CI runs them
 ```
 
 `task check` fails if `deps.schema.json` or `docs/reference/*.md` are stale: they are generated from
 the code, so run `task docs` after changing flags, config keys, managers or datasources, and commit
 the result. Never edit the generated files by hand.
+
+`task replacements:check` (network) fails if `internal/config/renovate-replacements.json` differs
+from Renovate's `lib/data/replacements.json` at the `RENOVATE_VERSION` pinned in `.env`, or if the
+generated list beside it is stale. deps opens a PR for each Renovate release; run
+`task replacements:update` in that PR and commit both files.
 
 ## Pull requests
 

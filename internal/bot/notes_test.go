@@ -48,6 +48,43 @@ func TestPRBodyNotes(t *testing.T) {
 	}
 }
 
+// With prScorecard the table carries the OpenSSF Scorecard column: a badge for every
+// dependency whose source repository is on github.com, an empty cell for the others.
+func TestPRBodyScorecard(t *testing.T) {
+	ups := []dep.Update{
+		{Dep: dep.Dep{File: "go.mod", Line: 3, Name: "m", Version: "v1.0.0"}, Type: dep.Minor, NewVersion: "v1.1.0"},
+		{Dep: dep.Dep{File: "go.mod", Line: 4, Name: "nolink", Version: "v2.0.0"}, Type: dep.Patch, NewVersion: "v2.0.1"},
+	}
+	body := prBody(t.Context(), Options{Notes: &fakeNotes{}, Scorecard: true}, engine.Group{Updates: ups}, "fp", "")
+	for _, want := range []string{
+		"| Dependency | File | From | To | Type | Age | Scorecard |\n|---|---|---|---|---|---|---|\n",
+		"| minor | age of v1.1.0 | [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/example/m/badge)](https://scorecard.dev/viewer/?uri=github.com/example/m) |\n",
+		"| `nolink` | `go.mod:4` | `v2.0.0` | `v2.0.1` | patch | age of v2.0.1 |  |\n",
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("body lacks %q:\n%s", want, body)
+		}
+	}
+	// Without the option the column stays out.
+	if body := prBody(t.Context(), Options{Notes: &fakeNotes{}}, engine.Group{Updates: ups}, "fp", ""); strings.Contains(body, "Scorecard") {
+		t.Errorf("scorecard column without prScorecard:\n%s", body)
+	}
+}
+
+func TestScorecardBadge(t *testing.T) {
+	for link, want := range map[string]bool{
+		"https://github.com/example/m":           true,
+		"https://github.com/example/m/tree/main": false, // a directory of a repository, not one
+		"https://gitlab.com/example/m":           false,
+		"https://gitea.example.com/example/m":    false,
+		"":                                       false,
+	} {
+		if got := scorecardBadge(link) != ""; got != want {
+			t.Errorf("scorecardBadge(%q) rendered = %v, want %v", link, got, want)
+		}
+	}
+}
+
 // bigNotes answers a release notes section of one <details> block per update.
 type bigNotes struct{ fakeNotes }
 

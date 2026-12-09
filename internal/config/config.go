@@ -261,6 +261,9 @@ type Config struct {
 	// same names).
 	RebaseLabel       string `yaml:"rebaseLabel" scope:"run" jsonschema:"default=rebase" jsonschema_description:"Label that makes the next run rebuild an update PR's branch on the current base, like ticking its rebase checkbox (bypassing the schedule and discarding commits by others); deps removes the label afterwards."`
 	StopUpdatingLabel string `yaml:"stopUpdatingLabel" scope:"run" jsonschema:"default=stop-updating" jsonschema_description:"Label that makes deps leave an update PR alone: its branch is no longer pushed or rebased, and the PR is not closed as obsolete. Remove the label to hand the PR back to deps."`
+	// PRScorecard adds the OpenSSF Scorecard column to the update table of PR bodies
+	// (Renovate's security:openssf-scorecard preset).
+	PRScorecard bool `yaml:"prScorecard" scope:"run" jsonschema:"default=false" jsonschema_description:"Add an OpenSSF Scorecard column to the update table of PR bodies: every dependency whose source repository is on github.com gets its scorecard badge, linking to the report on scorecard.dev. Dependencies with another or unknown source repository get an empty cell."`
 	// Dashboard configures the dashboard issue (Renovate's :dependencyDashboard).
 	Dashboard Dashboard `yaml:"dashboard" scope:"run" jsonschema_description:"The dependency dashboard issue."`
 	// Extends names configs of other repositories this file builds on.

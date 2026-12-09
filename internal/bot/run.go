@@ -86,6 +86,9 @@ type Options struct {
 	// their non-security updates' schedules (schedule.Set.Matches).
 	Trigger schedule.Trigger
 	Notes   Notes // release ages and notes in PR bodies; nil = none
+	// Scorecard adds the OpenSSF Scorecard column to the update table of PR bodies
+	// (config.PRScorecard). It needs Notes, which resolves the source repositories.
+	Scorecard bool
 	// Run is the workflow run deps runs in, linked in the PR bodies it writes; zero = none.
 	Run platform.WorkflowRun
 	// Dashboard maintains the dependency dashboard issue; nil leaves an existing one alone.
@@ -1444,9 +1447,13 @@ func prBody(ctx context.Context, o Options, grp engine.Group, fp, input string) 
 		w.put(grp.Header+"\n\n", prBodyMore)
 	}
 	var ages, links []string
+	scorecard := o.Scorecard && notes != nil
 	head := "| Dependency | File | From | To | Type |\n|---|---|---|---|---|\n"
 	if notes != nil {
 		head = "| Dependency | File | From | To | Type | Age |\n|---|---|---|---|---|---|\n"
+		if scorecard {
+			head = "| Dependency | File | From | To | Type | Age | Scorecard |\n|---|---|---|---|---|---|---|\n"
+		}
 		// Each Age and each source repository may be a registry request; look them up
 		// concurrently.
 		ages, links = make([]string, len(ups)), make([]string, len(ups))
@@ -1477,6 +1484,9 @@ func prBody(ctx context.Context, o Options, grp engine.Group, fp, input string) 
 		if notes != nil {
 			fmt.Fprintf(&r, " %s |", ages[i])
 		}
+		if scorecard {
+			fmt.Fprintf(&r, " %s |", scorecardBadge(links[i]))
+		}
 		rows[i] = r.String()
 	}
 	w.list(head, rows, prBodyMore)
@@ -1504,6 +1514,23 @@ func prBody(ctx context.Context, o Options, grp engine.Group, fp, input string) 
 
 // mdCell escapes what would end a markdown table cell.
 func mdCell(s string) string { return strings.ReplaceAll(s, "|", `\|`) }
+
+// scorecardRepoRe matches the github.com repositories the OpenSSF Scorecard covers in a
+// source repository link (releasenotes.Notes.Link): other hosts have no scorecard.
+var scorecardRepoRe = regexp.MustCompile(`^https://github\.com/([^/?#]+/[^/?#]+)$`)
+
+// scorecardBadge renders the OpenSSF Scorecard cell of source repository link: the badge of
+// its score, linking to the report, or "" when the repository is unknown or not on
+// github.com. Renovate's security:openssf-scorecard preset writes the same two URLs under
+// their old securityscorecards.dev names.
+func scorecardBadge(link string) string {
+	m := scorecardRepoRe.FindStringSubmatch(link)
+	if m == nil {
+		return ""
+	}
+	repo := "github.com/" + m[1]
+	return "[![OpenSSF Scorecard](https://api.scorecard.dev/projects/" + repo + "/badge)](https://scorecard.dev/viewer/?uri=" + repo + ")"
+}
 
 // prTail renders the end of a PR body, which is written whatever the size budget: the line
 // linking the workflow run writing it, a rule, the unticked rebaseCheckbox and the markers

@@ -106,5 +106,6 @@ Renovate's options and their `.deps.yaml` equivalents. `deps migrate`, `deps ini
 | `dependencyDashboardTitle` | `dashboard.title` |
 | `dependencyDashboardLabels` | `dashboard.labels` |
 | `dependencyDashboardApproval` (top level or in `packageRules`) | `dashboardApproval`: `true` at the top level or in `rules` (needs `dashboard.enabled: true`): no PR until the *Pending approval* checkbox is ticked; security updates need no approval, as with Renovate's `vulnerabilityAlerts` default |
-| Mend badges, `security:openssf-scorecard` | not supported (release age as text in PR bodies) |
+| `security:openssf-scorecard` | `prScorecard`: the update table of PR bodies gets an OpenSSF Scorecard column with the badge of every dependency whose source repository is on github.com, linking to its report |
+| Mend badges (adoption, passing, merge confidence) | not supported: they need Mend's service (PR bodies carry the release age as text) |
 | repository cache | not applicable (no persistent cache) |

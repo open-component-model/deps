@@ -207,7 +207,7 @@ func TestSchema(t *testing.T) {
 		s.Properties["automerge"].Default != false || s.Properties["automergeStrategy"].Default != "auto" ||
 		s.Properties["draftPR"].Default != false || s.Properties["prCreation"].Default != config.PRCreationImmediate ||
 		dashboard.Properties["enabled"].Default != false || dashboard.Properties["title"].Default != config.DefaultDashboardTitle || s.Properties["dashboardApproval"].Default != false ||
-		gomod.Properties["updateImportPaths"].Default != true || lfm.Properties["enabled"].Default != false ||
+		gomod.Properties["updateImportPaths"].Default != true || gomod.Properties["keepReleases"].Default != true || lfm.Properties["enabled"].Default != false ||
 		s.Properties["minimumReleaseAgeBehaviour"].Default != config.TimestampOptional {
 		t.Error("defaults missing")
 	}

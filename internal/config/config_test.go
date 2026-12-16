@@ -1539,6 +1539,8 @@ customDatasources:
 func TestVersioningAndBucketPolicy(t *testing.T) {
 	c, err := load(t, ".deps.yaml", `separate: majors-minor-patch
 updateNotScheduled: false
+gomod:
+  keepReleases: false
 rules:
   - managers: [github-actions]
     separate: majors
@@ -1555,6 +1557,9 @@ rules:
 	}
 	if c.UpdateNotScheduledEnabled() || !Default().UpdateNotScheduledEnabled() {
 		t.Error("UpdateNotScheduledEnabled")
+	}
+	if c.GomodKeepReleasesEnabled() || !Default().GomodKeepReleasesEnabled() {
+		t.Error("GomodKeepReleasesEnabled")
 	}
 	type flags struct{ majorMinor, multipleMajor, minorPatch bool }
 	for _, tc := range []struct {

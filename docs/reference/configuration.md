@@ -128,6 +128,7 @@ customDatasources:
   - [`terraform.defaultRegistry`](#terraformdefaultregistry)
 - [`gomod`](#gomod)
   - [`gomod.updateImportPaths`](#gomodupdateimportpaths)
+  - [`gomod.keepReleases`](#gomodkeepreleases)
 - [`gitlabci`](#gitlabci)
   - [`gitlabci.url`](#gitlabciurl)
 - [`composer`](#composer)
@@ -1003,7 +1004,7 @@ gomod manager settings.
 
 - **Type:** object
 
-See [`gomod.updateImportPaths`](#gomodupdateimportpaths).
+See [`gomod.updateImportPaths`](#gomodupdateimportpaths) and [`gomod.keepReleases`](#gomodkeepreleases).
 
 ### `gomod.updateImportPaths`
 
@@ -1022,6 +1023,26 @@ Go majors from v2 on live under their own module path (`github.com/google/go-git
 ```yaml
 gomod:
   updateImportPaths: false
+```
+
+### `gomod.keepReleases`
+
+Skip an update (apply, run) when go mod tidy moves another require from a release onto a pseudo-version (an untagged commit), e.g. a digest update of an untagged module that requires an unreleased commit of a module this go.mod requires at a release. run reports its PR group as `skipped: update cannot be applied`. false lets such updates through. Lock file maintenance is not checked.
+
+- **Type:** boolean
+- **Default:** `true`
+
+An update can move another requirement through `go mod tidy`: the new version of the updated module requires a newer version of a module this go.mod requires, and minimal version selection takes it. When that newer version is an untagged commit (a pseudo-version), a release requirement turns into a pseudo-version, which a library passes on to every consumer. Example: a digest update of `golang.org/x/exp` whose new commit requires an untagged commit of `golang.org/x/tools` moves `golang.org/x/tools v0.53.0` to `v0.53.1-0.20261126161324-9b1bd87ef490`.
+
+- After tidy (`apply`, `run`), deps compares the requirements (direct and indirect) of the patched go.mod with the tidied one. A requirement on a release that tidy moved onto a pseudo-version skips the update: `moves <module> from <version> to pseudo-version <pseudo-version>`.
+- `run` reports its PR group as `skipped: update cannot be applied`; `apply` leaves the update out and applies the others.
+- Requirements that were pseudo-versions already (a digest update itself), requirements tidy adds or drops, and `replace` directives do not count, nor does a move that tidy of the unchanged go.mod makes as well (a go.mod that was not tidy). Lock file maintenance is not checked.
+- `plan` does not run tidy, so it does not show this skip.
+- `false` lets such updates through.
+
+```yaml
+gomod:
+  keepReleases: false
 ```
 
 ## `gitlabci`

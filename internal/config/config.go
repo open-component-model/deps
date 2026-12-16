@@ -395,6 +395,12 @@ func (c *Config) GomodUpdateImportPathsEnabled() bool {
 	return c.Gomod.UpdateImportPaths == nil || *c.Gomod.UpdateImportPaths
 }
 
+// GomodKeepReleasesEnabled reports whether an update whose go mod tidy moves a require from a
+// release onto a pseudo-version is skipped (gomod.keepReleases, default true).
+func (c *Config) GomodKeepReleasesEnabled() bool {
+	return c.Gomod.KeepReleases == nil || *c.Gomod.KeepReleases
+}
+
 // UpdateNotScheduledEnabled reports whether open PRs are updated outside their schedule
 // (default true).
 func (c *Config) UpdateNotScheduledEnabled() bool {
@@ -576,6 +582,9 @@ type Gomod struct {
 	// UpdateImportPaths enables major module path updates (Renovate's
 	// postUpdateOptions: [gomodUpdateImportPaths]).
 	UpdateImportPaths *bool `yaml:"updateImportPaths" jsonschema:"default=true" jsonschema_description:"Propose major updates of Go modules to their next major module path (github.com/x/y/v2 → /v3, also /v2 for v0/v1 modules), rewriting the require and the import paths in the module's .go files before go mod tidy. The new major's API may differ, so the build can break. false proposes no module path changes (go mod tidy would undo a path change without rewritten imports)."`
+	// KeepReleases skips an update whose go mod tidy moves another require from a release
+	// onto a pseudo-version (no Renovate equivalent).
+	KeepReleases *bool `yaml:"keepReleases" jsonschema:"default=true" jsonschema_description:"Skip an update (apply, run) when go mod tidy moves another require from a release onto a pseudo-version (an untagged commit), e.g. a digest update of an untagged module that requires an unreleased commit of a module this go.mod requires at a release. run reports its PR group as 'skipped: update cannot be applied'. false lets such updates through. Lock file maintenance is not checked."`
 }
 
 // Composer holds composer manager settings.

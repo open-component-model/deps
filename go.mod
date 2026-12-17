@@ -12,7 +12,7 @@ require (
 	github.com/opencontainers/image-spec v1.1.1
 	github.com/oras-project/oras-go/v3 v3.1.0
 	github.com/pandatix/go-cvss v0.6.4
-	github.com/recolabs/gnata v0.6.3
+	github.com/recolabs/gnata v0.6.4
 	github.com/ulikunitz/xz v0.5.18
 	github.com/urfave/cli/v3 v3.15.2
 	go.yaml.in/yaml/v4 v4.0.0

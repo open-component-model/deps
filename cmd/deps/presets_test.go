@@ -9,12 +9,13 @@ import (
 )
 
 // Only an exact release tag names the presets file of a build; git describe output (other
-// commits, a dirty tree) and Go pseudo-versions do not exist upstream as tags.
+// commits, a dirty tree), Go pseudo-versions and Go's +dirty module version of a tagged
+// checkout with local changes do not exist upstream as tags.
 func TestReleaseTag(t *testing.T) {
 	for v, want := range map[string]bool{
 		"v0.21.0": true, "v0.21.0-rc.1": true, "dev": false, "(devel)": false, "": false,
 		"v0.20.0-3-g1a2b3c4": false, "v0.20.0-3-g1a2b3c4-dirty": false, "v0.21.0-dirty": false,
-		"v0.21.1-0.20261216120000-1a2b3c4d5e6f": false,
+		"v0.21.0+dirty": false, "v0.21.0-rc.1+dirty": false, "v0.21.1-0.20261216120000-1a2b3c4d5e6f": false,
 	} {
 		if got := releaseTag(v); got != want {
 			t.Errorf("releaseTag(%q) = %v, want %v", v, got, want)

@@ -4,10 +4,12 @@ import (
 	"archive/tar"
 	"bytes"
 	"compress/gzip"
+	"errors"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/opencontainers/go-digest"
 	ocispec "github.com/opencontainers/image-spec/specs-go/v1"
 
 	"github.com/open-component-model/deps/internal/datasource"
@@ -23,6 +25,9 @@ func TestReleaseTimeAndSourceRepo(t *testing.T) {
 	amd := withPlatform(f.reg.image(t, imgTime.Add(time.Hour), nil), "linux", "amd64")
 	f.reg.tag("img", "4.0", f.reg.index(t, att, amd))
 	f.reg.tag("img", "5.0", f.reg.index(t, att))
+	// An index whose platform manifest was never pushed (ghcr.io/gardenlinux/gardenlinux/fips:1877.31).
+	missing := withPlatform(ocispec.Descriptor{MediaType: ocispec.MediaTypeImageManifest, Digest: digest.FromString("never pushed"), Size: 12}, "linux", "amd64")
+	f.reg.tag("img", "8.0", f.reg.index(t, missing))
 	// A Helm chart: no image config, so the manifest annotations answer without a config GET.
 	chartCfg := f.reg.put(t, "application/vnd.cncf.helm.config.v1+json", map[string]string{"name": "img", "version": "6.0"})
 	f.reg.tag("img", "6.0", f.reg.put(t, ocispec.MediaTypeImageManifest, ocispec.Manifest{
@@ -59,6 +64,7 @@ func TestReleaseTimeAndSourceRepo(t *testing.T) {
 	d := dep.Dep{Name: f.host + "/img"}
 	tests := []struct {
 		version, wantSource, wantErr string
+		notFound                     bool // the error is datasource.ErrVersionNotFound
 		want                         time.Time
 	}{
 		{version: "3.0", want: imgTime, wantSource: "https://github.com/o/img"},
@@ -70,7 +76,8 @@ func TestReleaseTimeAndSourceRepo(t *testing.T) {
 		{version: "6.3"},
 		{version: "6.4"},
 		{version: "7.0", want: imgTime.Add(3 * time.Hour)},
-		{version: "9.9", wantErr: "image config " + f.host + "/img:9.9"},
+		{version: "8.0", wantErr: "image config " + f.host + "/img:8.0", notFound: true},
+		{version: "9.9", wantErr: "image config " + f.host + "/img:9.9", notFound: true},
 	}
 	for _, tt := range tests {
 		for range 2 { // deduped per (repository, tag)
@@ -79,6 +86,9 @@ func TestReleaseTimeAndSourceRepo(t *testing.T) {
 			if tt.wantErr != "" {
 				if err == nil || !strings.Contains(err.Error(), tt.wantErr) || srcErr == nil {
 					t.Fatalf("%s: err = %v, %v; want %q", tt.version, err, srcErr, tt.wantErr)
+				}
+				if got := errors.Is(err, datasource.ErrVersionNotFound); got != tt.notFound {
+					t.Fatalf("%s: errors.Is(%v, ErrVersionNotFound) = %v, want %v", tt.version, err, got, tt.notFound)
 				}
 				continue
 			}

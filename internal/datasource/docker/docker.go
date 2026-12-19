@@ -340,7 +340,9 @@ func (s *Source) digest(ctx context.Context, name, tag string) (string, error) {
 
 // ReleaseTime implements datasource.Timer with the time the tag listing gives (gcr.io,
 // Artifact Registry; see tagTime), else the `created` time of the image config of tag version
-// (for an index: of its first platform image); zero when neither has one.
+// (for an index: of its first platform image); zero when neither has one. A tag or platform
+// manifest the registry does not have is a datasource.ErrVersionNotFound error, which the
+// engine takes as an unknown release time.
 func (s *Source) ReleaseTime(ctx context.Context, d dep.Dep, version string) (time.Time, error) {
 	name, err := repoName(d)
 	if err != nil {
@@ -395,6 +397,11 @@ func (s *Source) config(ctx context.Context, name, version string) (imageConfig,
 	}
 	return s.configs.Do(ctx, key, func() (imageConfig, error) {
 		c, err := s.fetchConfig(ctx, name, ref)
+		if errors.Is(err, errdef.ErrNotFound) {
+			// The tag, or a manifest its index lists, is missing: an index whose platform
+			// manifests were never pushed is as unusable as a deleted tag.
+			err = fmt.Errorf("%w: %w", datasource.ErrVersionNotFound, err)
+		}
 		if err != nil {
 			err = s.pullLimitHint(name, fmt.Errorf("image config %s: %w", key, err))
 		}

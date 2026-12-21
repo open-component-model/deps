@@ -41,6 +41,8 @@ type DeclaredPathSource interface {
 
 // ErrVersionNotFound is wrapped by Digest errors for a version the upstream does not have
 // (a deleted tag). For the current version the engine skips the dep, as Renovate does.
+// ReleaseTime and CommitTime errors may wrap it too (docker: a missing tag, or an index whose
+// platform manifest is missing); the engine takes those as an unknown time.
 var ErrVersionNotFound = errors.New("not found upstream")
 
 // Timer is implemented by datasources that know when a version was published. It is optional

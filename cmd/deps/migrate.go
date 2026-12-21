@@ -123,9 +123,10 @@ func presetsFor(getenv func(string) string, exe string, client *http.Client) *re
 var describeSuffix = regexp.MustCompile(`-\d+-g[0-9a-f]+(-dirty)?$|-dirty$`)
 
 // releaseTag reports whether v is exactly a release tag (v1.2.3, v1.2.3-rc.1): no git describe
-// suffix, no Go pseudo-version.
+// suffix, no Go pseudo-version, no build metadata (Go stamps the module version of a tagged
+// checkout with local changes as v1.2.3+dirty, which is not a ref of the repository).
 func releaseTag(v string) bool {
-	return semver.IsValid(v) && !describeSuffix.MatchString(v) && !module.IsPseudoVersion(v)
+	return semver.IsValid(v) && semver.Build(v) == "" && !describeSuffix.MatchString(v) && !module.IsPseudoVersion(v)
 }
 
 // buildRef is the ref of deps' repository this binary was built from: the release tag set with

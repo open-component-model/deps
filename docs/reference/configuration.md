@@ -831,7 +831,14 @@ builtins:
   monorepos: false     # no built-in monorepo, ruby and vcpkg groups
 ```
 
-`builtins.replacements` is deprecated and has no effect: deps no longer ships a built-in list of moved packages, so it is accepted with a warning. Move a package with a rule that sets [`replacementName`](#rulesreplacementname).
+`builtins.replacements` is deprecated and has no effect: deps no longer ships a built-in list of moved packages, so it is accepted with a warning. Move a package with a rule that sets [`replacementName`](#rulesreplacementname). Configs that never set the key relied on that list too, since it was on by default: they get no replacement updates until they have such rules. A registry move of many images takes one rule with [`replacementPrefix`](#rulesreplacementprefix):
+
+```yaml
+rules:
+  - names: ['k8s.gcr.io/**']
+    replacementPrefix: k8s.gcr.io/
+    replacementName: registry.k8s.io/   # k8s.gcr.io/pause:3.9 becomes registry.k8s.io/pause:3.9
+```
 
 ### `builtins.security`
 

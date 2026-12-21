@@ -507,6 +507,53 @@ func TestRun(t *testing.T) {
 			wantPushed: 1, wantCreated: 1,
 		},
 		{
+			name:       "commit hourly limit caps pushes across creates and updates",
+			opts:       Options{CommitHourlyLimit: 1},
+			git:        fakeGit{branches: map[string]string{"refs/heads/" + branchA: "x"}, authors: map[string]string{branchA: email}, dates: map[string]time.Time{branchA: time.Now().Add(-2 * time.Hour)}},
+			pc:         fakePC{open: []platform.PR{{Number: 1, Head: branchA, Body: "<!-- deps:fingerprint=0000000000000000 -->"}}},
+			wantStatus: map[string]string{branchA: StatusUpdated, branchB: StatusSkipCommitLimit},
+			wantPushed: 1, wantUpdated: 1, wantTips: 2,
+		},
+		{
+			name: "commit hourly limit counts recent bot branch tips only",
+			opts: Options{CommitHourlyLimit: 2},
+			git: fakeGit{
+				branches: map[string]string{
+					"refs/heads/deps/gomod/recent":  "r1",
+					"refs/heads/deps/gomod/old":     "r2",
+					"refs/heads/deps/gomod/foreign": "r3",
+				},
+				authors: map[string]string{
+					"deps/gomod/recent":  email,
+					"deps/gomod/old":     email,
+					"deps/gomod/foreign": "dev@example.invalid",
+				},
+				dates: map[string]time.Time{
+					"deps/gomod/recent":  time.Now().Add(-10 * time.Minute),
+					"deps/gomod/old":     time.Now().Add(-2 * time.Hour),
+					"deps/gomod/foreign": time.Now().Add(-5 * time.Minute),
+				},
+			},
+			wantStatus: map[string]string{branchA: StatusCreated, branchB: StatusSkipCommitLimit, "deps/gomod/recent": StatusDeleted, "deps/gomod/old": StatusDeleted},
+			wantPushed: 1, wantCreated: 1, wantDeleted: 2, wantTips: 6,
+		},
+		{
+			name: "commit hourly limit caps rebases on open PRs",
+			opts: Options{CommitHourlyLimit: 1, RebaseWhen: config.RebaseBehindBase},
+			git: fakeGit{
+				branches: map[string]string{"refs/heads/" + branchA: "x", "refs/heads/" + branchB: "y"},
+				authors:  map[string]string{branchA: email, branchB: email},
+				parents:  map[string][]string{branchA: {"oldhead"}, branchB: {"oldhead"}},
+				dates:    map[string]time.Time{branchA: time.Now().Add(-2 * time.Hour), branchB: time.Now().Add(-2 * time.Hour)},
+			},
+			pc: fakePC{open: []platform.PR{
+				{Number: 1, Head: branchA, Title: titleA, Body: "FP_A", Mergeable: &yes},
+				{Number: 2, Head: branchB, Body: "<!-- deps:fingerprint=0000000000000000 -->"},
+			}},
+			wantStatus: map[string]string{branchA: StatusRebased, branchB: StatusSkipCommitLimit},
+			wantPushed: 1, wantTips: 3, wantRecorded: 1,
+		},
+		{
 			name:       "dry run writes nothing",
 			opts:       Options{DryRun: true},
 			pc:         fakePC{open: []platform.PR{{Number: 1, Head: branchA}, {Number: 9, Head: "deps/gomod/gone"}}},

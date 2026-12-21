@@ -140,6 +140,8 @@ var RenovateOptions = []RenovateOption{
 		Doc: " (`DEPS_PLATFORM_COMMIT`): same values and default (`auto`). GitHub only; `auto` also needs no signing key, and `enabled` with a signing key or on Gitea/Forgejo/GitLab is a usage error"},
 	{Keys: []string{"prConcurrentLimit", "prHourlyLimit"},
 		Doc: "same names; **default 0 (unlimited)** in deps, 10/2 in Renovate; `run --max-new-prs` (default 10) caps each run"},
+	{Keys: []string{"commitHourlyLimit"},
+		Doc: "same name; default `0` (unlimited) in both. Counts existing managed branch tips committed by the bot within the last hour"},
 	{Keys: []string{"rebaseWhen"}, Renovate: "`rebaseWhen`, `:rebaseStalePrs`", To: "rebaseWhen",
 		Doc: " (`conflicted` default, `behind-base-branch`, `never`)"},
 	{Keys: []string{"rebaseLabel"}, Renovate: "`rebaseLabel`, PR body rebase/retry checkbox", To: "rebaseLabel",

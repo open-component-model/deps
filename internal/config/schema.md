@@ -412,6 +412,14 @@ prHourlyLimit: 2
 
 Open and closed PRs are counted by their creation time. **Renovate defaults to 2.** Combined with `prConcurrentLimit` and `--max-new-prs` as described under [`prConcurrentLimit`](#prconcurrentlimit).
 
+## Config.commitHourlyLimit
+
+Caps how many commits `deps run` pushes to managed branches (creates, updates and rebases) within an hour, counting existing managed branch tips authored by the bot whose committer date is within the last hour. Groups over the limit get `skipped: commit hourly limit reached`; manual dashboard requests bypass it.
+
+```yaml
+commitHourlyLimit: 5
+```
+
 ## Config.actions
 
 See [`actions.defaultHost`](#actionsdefaulthost).

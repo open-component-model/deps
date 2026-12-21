@@ -67,6 +67,7 @@ Renovate's options and their `.deps.yaml` equivalents. `deps migrate`, `deps ini
 | `gitIgnoredAuthors` | `git.ignoredAuthors` |
 | `platformCommit` (`RENOVATE_PLATFORM_COMMIT`) | `git.platformCommit` (`DEPS_PLATFORM_COMMIT`): same values and default (`auto`). GitHub only; `auto` also needs no signing key, and `enabled` with a signing key or on Gitea/Forgejo/GitLab is a usage error |
 | `prConcurrentLimit`, `prHourlyLimit` | same names; **default 0 (unlimited)** in deps, 10/2 in Renovate; `run --max-new-prs` (default 10) caps each run |
+| `commitHourlyLimit` | same name; default `0` (unlimited) in both. Counts existing managed branch tips committed by the bot within the last hour |
 | `rebaseWhen`, `:rebaseStalePrs` | `rebaseWhen` (`conflicted` default, `behind-base-branch`, `never`) |
 | `rebaseLabel`, PR body rebase/retry checkbox | `rebaseLabel` (default `rebase`) and the same checkbox in every PR body: either requests a rebuild on the next run (bypassing the schedule, discarding commits by others); the label is removed and the box unticked afterwards |
 | `stopUpdatingLabel` | `stopUpdatingLabel` (default `stop-updating`): the PR is not pushed, rebased or closed as obsolete (`skipped: stop-updating label`) |

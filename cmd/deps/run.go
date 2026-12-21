@@ -412,6 +412,7 @@ func runRepo(ctx context.Context, cmd *cli.Command, o *rootOpts, r *runOpts, sh 
 		IgnoredAuthors:     ignored,
 		ConcurrentLimit:    s.cfg.PRConcurrentLimit,
 		HourlyLimit:        s.cfg.PRHourlyLimit,
+		CommitHourlyLimit:  s.cfg.CommitHourlyLimit,
 		NotPendingHours:    s.cfg.NotPendingHours(),
 		DryRun:             r.dryRun,
 		RebaseWhen:         s.cfg.RebaseWhen,

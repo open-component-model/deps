@@ -88,6 +88,7 @@ func TestLoadErrors(t *testing.T) {
 		{"composer: {ignorePlatformReqs: ['ext-* lib-*']}\n", "composer.ignorePlatformReqs[0]: must be a platform package name or pattern"},
 		{"prConcurrentLimit: -1\n", "prConcurrentLimit: must be >= 0"},
 		{"prHourlyLimit: -2\n", "prHourlyLimit: must be >= 0"},
+		{"commitHourlyLimit: -1\n", "commitHourlyLimit: must be >= 0"},
 		{"dashboardApproval: true\n", "dashboardApproval: requires dashboard.enabled: true"},
 		{"rules: [{managers: [gomod], dashboardApproval: false}, {updateTypes: [major], dashboardApproval: true}]\n", "rules[1].dashboardApproval: requires dashboard.enabled: true"},
 		{"dependencyDashboard: true\n", ".deps.yaml:1:1: dependencyDashboard: unknown key (moved to dashboard.enabled)"},
@@ -784,7 +785,7 @@ func TestCustomJSONata(t *testing.T) {
 }
 
 func TestGitAuthorAndLimits(t *testing.T) {
-	c, err := load(t, ".deps.yaml", "git:\n  author: 'OCM Bot <bot@ocm.example>'\n  ignoredAuthors: [a@example.com]\nprConcurrentLimit: 3\nprHourlyLimit: 1\n")
+	c, err := load(t, ".deps.yaml", "git:\n  author: 'OCM Bot <bot@ocm.example>'\n  ignoredAuthors: [a@example.com]\nprConcurrentLimit: 3\nprHourlyLimit: 1\ncommitHourlyLimit: 5\n")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -801,13 +802,13 @@ func TestGitAuthorAndLimits(t *testing.T) {
 			t.Errorf("ParseAuthor(%q) accepted", bad)
 		}
 	}
-	if len(c.Git.IgnoredAuthors) != 1 || c.PRConcurrentLimit != 3 || c.PRHourlyLimit != 1 {
+	if len(c.Git.IgnoredAuthors) != 1 || c.PRConcurrentLimit != 3 || c.PRHourlyLimit != 1 || c.CommitHourlyLimit != 5 {
 		t.Errorf("config = %+v", c)
 	}
 }
 
 func TestRunWideKeys(t *testing.T) {
-	want := []string{"branchPrefix", "baseBranches", "useBaseBranchConfig", "rebaseWhen", "git", "prConcurrentLimit", "prHourlyLimit",
+	want := []string{"branchPrefix", "baseBranches", "useBaseBranchConfig", "rebaseWhen", "git", "prConcurrentLimit", "prHourlyLimit", "commitHourlyLimit",
 		"updateNotScheduled", "prNotPendingHours", "rebaseLabel", "stopUpdatingLabel", "dashboard"}
 	if got := RunWideKeys(); !slices.Equal(got, want) {
 		t.Errorf("RunWideKeys() = %v, want %v", got, want)

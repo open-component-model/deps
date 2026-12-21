@@ -243,6 +243,7 @@ type Config struct {
 	Git                 Git       `yaml:"git" scope:"run" jsonschema_description:"Commit identity and how deps commits."`
 	PRConcurrentLimit   int       `yaml:"prConcurrentLimit" scope:"run" jsonschema:"minimum=0,default=0" jsonschema_description:"Maximum number of open managed PRs; new PRs are only created below it. 0 means unlimited."`
 	PRHourlyLimit       int       `yaml:"prHourlyLimit" scope:"run" jsonschema:"minimum=0,default=0" jsonschema_description:"Maximum number of managed PRs created per hour, counting existing PRs by creation time. 0 means unlimited."`
+	CommitHourlyLimit   int       `yaml:"commitHourlyLimit" scope:"run" jsonschema:"minimum=0,default=0" jsonschema_description:"Maximum number of commits pushed to managed branches per hour, counting existing managed branch tips by committer date. 0 means unlimited."`
 	Actions             Actions   `yaml:"actions" jsonschema_description:"github-actions manager settings."`
 	Terraform           Terraform `yaml:"terraform" jsonschema_description:"terraform manager settings."`
 	Gomod               Gomod     `yaml:"gomod" jsonschema_description:"gomod manager settings."`
@@ -1188,6 +1189,9 @@ func (c *Config) validate() []*Problem {
 	}
 	if c.PRHourlyLimit < 0 {
 		add("prHourlyLimit", "must be >= 0, got %d", c.PRHourlyLimit)
+	}
+	if c.CommitHourlyLimit < 0 {
+		add("commitHourlyLimit", "must be >= 0, got %d", c.CommitHourlyLimit)
 	}
 	if c.PRNotPendingHours != nil && *c.PRNotPendingHours < 0 {
 		add("prNotPendingHours", "must be >= 0, got %d", *c.PRNotPendingHours)

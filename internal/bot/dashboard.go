@@ -171,7 +171,7 @@ func dashboardItems(actions []Action) dashboardLists {
 			l.blocked = append(l.blocked, fmt.Sprintf("- [ ] <!-- deps:recreate=%s --> %s (%s closed without merging, so this major is ignored; tick to recreate it)", a.Branch, a.Title, prLink(a)))
 		case a.Status == StatusSkipModified:
 			l.blocked = append(l.blocked, fmt.Sprintf("- [ ] <!-- deps:rebase=%s --> %s (branch modified by someone else; tick to discard those commits and rebuild it)", a.Branch, a.Title))
-		case a.Status == StatusSkipLimit:
+		case a.Status == StatusSkipLimit, a.Status == StatusSkipCommitLimit && a.Number == 0:
 			l.limited = append(l.limited, fmt.Sprintf("- [ ] <!-- deps:create=%s --> %s", a.Branch, a.Title))
 		case a.Status == StatusSkipApply:
 			l.blocked = append(l.blocked, fmt.Sprintf("- %s (cannot be applied: %s)", a.Title, a.Reason))

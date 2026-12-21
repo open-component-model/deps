@@ -902,10 +902,12 @@ func TestLoadBehaviourNotes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if !strings.Contains(string(res.YAML), "\ncommitHourlyLimit: 3\n") {
+		t.Errorf("expected commitHourlyLimit: 3 in YAML:\n%s", res.YAML)
+	}
 	notes := noteLines(res)
 	for _, n := range []string{
-		"warn branchConcurrentLimit: no deps equivalent: deps throttles new PRs only (prConcurrentLimit, prHourlyLimit, run --max-new-prs); a run may push more branches than Renovate",
-		"warn commitHourlyLimit: no deps equivalent: deps throttles new PRs only (prConcurrentLimit, prHourlyLimit, run --max-new-prs); a run may push more commits per hour than Renovate",
+		"warn branchConcurrentLimit: no deps equivalent: deps throttles new PRs (prConcurrentLimit, prHourlyLimit, run --max-new-prs) and commits (commitHourlyLimit) rather than concurrent branches; a run may push more branches than Renovate",
 		"warn ignoreTests: no deps equivalent: deps never merges without green checks, so branches with failing or missing checks are not merged",
 		"warn respectLatest: no deps equivalent: deps offers versions above the npm latest dist-tag; keep them out with a rule's allow",
 		"warn recreateWhen: no deps equivalent: deps does not recreate a PR that was closed; tick its dashboard entry instead",
@@ -923,7 +925,6 @@ func TestLoadBehaviourNotes(t *testing.T) {
 	}
 	notes = noteLines(res)
 	for _, n := range []string{
-		"info commitHourlyLimit: no deps equivalent; ignored",
 		"info ignoreTests: no deps equivalent; ignored",
 		"info recreateWhen: no deps equivalent; ignored",
 		"info hostRules: credentials come from the environment (deps help environment)",

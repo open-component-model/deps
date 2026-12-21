@@ -68,10 +68,10 @@ type Options struct {
 	// updateNotScheduled). false skips such groups.
 	UpdateNotScheduled bool
 	MaxNewPRs          int // PRs created per run; 0 = unlimited
-	// ConcurrentLimit caps open managed PRs and HourlyLimit managed PRs created in the last
-	// hour (open and closed, by creation time); 0 = unlimited. New PRs are created only
-	// while every non-zero limit leaves room.
-	ConcurrentLimit, HourlyLimit int
+	// ConcurrentLimit caps open managed PRs, HourlyLimit managed PRs created in the last
+	// hour (open and closed, by creation time), and CommitHourlyLimit commits pushed to
+	// managed branches in the last hour (by tip committer date); 0 = unlimited.
+	ConcurrentLimit, HourlyLimit, CommitHourlyLimit int
 	// IgnoredAuthors are emails (case-insensitive) whose branch tips count as the bot's own.
 	IgnoredAuthors []string
 	Managers       []manager.Manager // edit the updates' files (engine.Build)
@@ -124,6 +124,7 @@ const (
 	StatusSkipClosed      = "skipped: closed PR for this version"
 	StatusSkipClosedMajor = "skipped: closed PR for this major"
 	StatusSkipLimit       = "skipped: new PR limit reached"
+	StatusSkipCommitLimit = "skipped: commit hourly limit reached"
 	StatusSkipModified    = "skipped: branch modified by someone else"
 	StatusSkipSchedule    = "skipped: outside schedule"
 	StatusSkipApproval    = "skipped: awaiting dashboard approval" // dashboardApproval: no PR until approved on the dashboard
@@ -314,7 +315,8 @@ func Run(ctx context.Context, o Options, bases []Base, post map[string]engine.Po
 	}
 	multi := o.MultiBase || len(bases) > 1
 	budget := &prBudget{limit: newPRLimit(o, open, closed, now)}
-	slog.DebugContext(ctx, "new PR limit", "limit", budget.limit, "maxNewPRs", o.MaxNewPRs, "prConcurrentLimit", o.ConcurrentLimit, "prHourlyLimit", o.HourlyLimit)
+	commits := &prBudget{limit: newCommitLimit(ctx, o, branches, g, now)}
+	slog.DebugContext(ctx, "run limits", "newPRLimit", budget.limit, "commitLimit", commits.limit, "maxNewPRs", o.MaxNewPRs, "prConcurrentLimit", o.ConcurrentLimit, "prHourlyLimit", o.HourlyLimit, "commitHourlyLimit", o.CommitHourlyLimit)
 	runs := make([]*baseRun, len(bases))
 	total := 0
 	for i, b := range bases {
@@ -322,7 +324,7 @@ func Run(ctx context.Context, o Options, bases []Base, post map[string]engine.Po
 		if multi {
 			bp = BasePrefix(prefix, b.Name)
 		}
-		s := &runState{base: b.Name, head: heads[i], branches: branches, open: ofBase(open, b.Name, bp, multi), closed: ofBase(closed, b.Name, bp, multi), budget: budget, now: now}
+		s := &runState{base: b.Name, head: heads[i], branches: branches, open: ofBase(open, b.Name, bp, multi), closed: ofBase(closed, b.Name, bp, multi), budget: budget, commits: commits, now: now}
 		slog.InfoContext(ctx, "bot state", "base", b.Name, "head", short(s.head), "depsBranches", len(branches), "openPRs", len(s.open), "closedPRs", len(s.closed))
 		runs[i] = &baseRun{Base: b, s: s, groups: engine.GroupUpdates(declineReplacements(b.Res.Updates, s.open, s.closed, bp, dash), bp)}
 		total += len(runs[i].groups)
@@ -779,6 +781,7 @@ type runState struct {
 	branches     map[string]string // managed branches on origin (of every base): ref -> sha
 	open, closed []platform.PR     // the PRs of base (ofBase)
 	budget       *prBudget         // shared by every base
+	commits      *prBudget         // commits pushed across every base against CommitHourlyLimit
 	merged       bool              // a branch was merged into base, which moved: no further branch merges
 	now          time.Time         // reference time of the run (Options.Now)
 }
@@ -938,9 +941,13 @@ func handle(ctx context.Context, o Options, s *runState, grp engine.Group, b gro
 			rebase = true
 		}
 	}
-	// Dashboard requests bypass the PR limits; an existing branch without a PR is not new.
+	// Dashboard requests bypass the PR and commit limits; an existing branch without a PR is not new.
 	if pr == nil && !(branchMode && exists) && !f.any() && s.budget.full() {
 		a.Status = StatusSkipLimit
+		return a, nil, nil
+	}
+	if pr != nil && !f.any() && s.commits.full() {
+		a.Status = StatusSkipCommitLimit
 		return a, nil, nil
 	}
 	if exists && !f.rebase {
@@ -980,6 +987,10 @@ func handle(ctx context.Context, o Options, s *runState, grp engine.Group, b gro
 			return raisePR(ctx, o, s, grp, fp, b.input, f, expected, "", pc)
 		}
 	}
+	if !f.any() && s.commits.full() {
+		a.Status = StatusSkipCommitLimit
+		return a, nil, nil
+	}
 	if o.DryRun {
 		switch {
 		case rebase:
@@ -1001,6 +1012,7 @@ func handle(ctx context.Context, o Options, s *runState, grp engine.Group, b gro
 	if err := g.Push(ctx, commit, grp.Branch, expected); err != nil {
 		return a, nil, err
 	}
+	s.commits.created++
 	if pr != nil {
 		target = pushedPR(*pr, commit)
 	}
@@ -1079,6 +1091,10 @@ func handleBranch(ctx context.Context, o Options, s *runState, grp engine.Group,
 		}
 		slog.DebugContext(ctx, "branch without a PR changed or behind base, rebuilding", "branch", grp.Branch, "parents", t.Parents, "head", short(s.head))
 	}
+	if !f.any() && s.commits.full() {
+		a.Status = StatusSkipCommitLimit
+		return a, nil, nil
+	}
 	switch {
 	case !exists:
 		a.Status = StatusCreated
@@ -1105,6 +1121,7 @@ func handleBranch(ctx context.Context, o Options, s *runState, grp engine.Group,
 	if err := g.Push(ctx, commit, grp.Branch, expected); err != nil {
 		return a, nil, err
 	}
+	s.commits.created++
 	if !exists {
 		s.budget.created++
 	}
@@ -1281,6 +1298,28 @@ func newPRLimit(o Options, open, closed []platform.PR, now time.Time) int {
 		tighten(o.HourlyLimit - recent)
 	}
 	return limit
+}
+
+// newCommitLimit returns how many commits this run may push to managed branches (-1 = unlimited):
+// the room left below CommitHourlyLimit after counting existing managed branch tips committed by
+// the bot within the last hour.
+func newCommitLimit(ctx context.Context, o Options, branches map[string]string, g Git, now time.Time) int {
+	if o.CommitHourlyLimit <= 0 {
+		return -1
+	}
+	recent := 0
+	for ref := range branches {
+		br := strings.TrimPrefix(ref, "refs/heads/")
+		t, err := g.BranchTip(ctx, br)
+		if err != nil {
+			slog.WarnContext(ctx, "reading branch tip for commitHourlyLimit", "branch", br, "err", err)
+			continue
+		}
+		if ownAuthor(o, t.Author) && !t.Date.IsZero() && now.Sub(t.Date) < time.Hour {
+			recent++
+		}
+	}
+	return max(o.CommitHourlyLimit-recent, 0)
 }
 
 // ownAuthor reports whether a branch tip by author counts as the bot's own.

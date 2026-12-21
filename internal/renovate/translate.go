@@ -370,8 +370,7 @@ var behaviorKeys = map[string]struct {
 	differs func(v any) bool
 	msg     string
 }{
-	"branchConcurrentLimit": {positive, "deps throttles new PRs only (prConcurrentLimit, prHourlyLimit, run --max-new-prs); a run may push more branches than Renovate"},
-	"commitHourlyLimit":     {positive, "deps throttles new PRs only (prConcurrentLimit, prHourlyLimit, run --max-new-prs); a run may push more commits per hour than Renovate"},
+	"branchConcurrentLimit": {positive, "deps throttles new PRs (prConcurrentLimit, prHourlyLimit, run --max-new-prs) and commits (commitHourlyLimit) rather than concurrent branches; a run may push more branches than Renovate"},
 	"ignoreTests":           {isTrue, "deps never merges without green checks, so branches with failing or missing checks are not merged"},
 	"respectLatest":         {isTrue, "deps offers versions above the npm latest dist-tag; keep them out with a rule's allow"},
 	"recreateWhen":          {func(v any) bool { return v == "always" }, "deps does not recreate a PR that was closed; tick its dashboard entry instead"},
@@ -661,6 +660,13 @@ func (t *translator) translate(cfg map[string]any) omap {
 			emit(lim.k, int(f))
 		} else {
 			t.n.warn(lim.k, "must be a non-negative integer, got %v; dropped", v)
+		}
+	}
+	if v, ok := get("commitHourlyLimit"); ok {
+		if f, isNum := v.(float64); isNum && f >= 0 && f == math.Trunc(f) && f <= math.MaxInt32 {
+			emit("commitHourlyLimit", int(f))
+		} else {
+			t.n.warn("commitHourlyLimit", "must be a non-negative integer, got %v; dropped", v)
 		}
 	}
 	if v, _ := get("pinDigests"); v == true {

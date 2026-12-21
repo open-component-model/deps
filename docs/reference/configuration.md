@@ -122,6 +122,7 @@ customDatasources:
   - [`git.platformCommit`](#gitplatformcommit)
 - [`prConcurrentLimit`](#prconcurrentlimit)
 - [`prHourlyLimit`](#prhourlylimit)
+- [`commitHourlyLimit`](#commithourlylimit)
 - [`actions`](#actions)
   - [`actions.defaultHost`](#actionsdefaulthost)
 - [`terraform`](#terraform)
@@ -948,6 +949,20 @@ Maximum number of managed PRs created per hour, counting existing PRs by creatio
 - **Minimum:** `0`
 
 Open and closed PRs are counted by their creation time. **Renovate defaults to 2.** Combined with `prConcurrentLimit` and `--max-new-prs` as described under [`prConcurrentLimit`](#prconcurrentlimit).
+
+## `commitHourlyLimit`
+
+Maximum number of commits pushed to managed branches per hour, counting existing managed branch tips by committer date. 0 means unlimited.
+
+- **Type:** integer
+- **Default:** `0`
+- **Minimum:** `0`
+
+Caps how many commits `deps run` pushes to managed branches (creates, updates and rebases) within an hour, counting existing managed branch tips authored by the bot whose committer date is within the last hour. Groups over the limit get `skipped: commit hourly limit reached`; manual dashboard requests bypass it.
+
+```yaml
+commitHourlyLimit: 5
+```
 
 ## `actions`
 

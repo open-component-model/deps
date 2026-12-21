@@ -31,7 +31,7 @@ func validAll(in []byte) error {
 	dec := jsontext.NewDecoder(bytes.NewReader(in), jsontext.AllowDuplicateNames(true))
 	for {
 		if _, err := dec.ReadValue(); err != nil {
-			if err == io.EOF { //nolint:errorlint // ReadValue returns io.EOF itself
+			if err == io.EOF {
 				return nil
 			}
 			return err
